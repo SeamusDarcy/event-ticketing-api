@@ -43,10 +43,12 @@ public class EventController {
         return eventService.update(id, request);
     }
 
+    // Return ResponseEntity here to control the whole HTTP response (status code, headers, body)
     @PostMapping
     public ResponseEntity<EventResponse> create(@Valid @RequestBody CreateEventRequest request) {
         EventResponse eventResponse = eventService.create(request);
-        URI location = URI.create("/api/events/" + eventResponse.id()); // builds the url that holds new object to give back to client
+        URI location = URI.create("/api/events/" + eventResponse.id());
+        // builds the url that holds new object to give back to client
         //ResponseEntity.create starts new response with 201, puts location in location header and adds body
         return ResponseEntity.created(location).body(eventResponse);
     }
