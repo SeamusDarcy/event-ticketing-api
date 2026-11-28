@@ -197,9 +197,17 @@
 ## Event and Venue Service 
 - EventService needs to access the Venue Repository to create an event so its get VenueService injected as a bean rather than accessing Venue Repo by itself. we also must make a entityGetById method in VenueService. 
 - @Transactional : is used on top of the update method -> makes all db work in a method run as one execution, either all works or all fails and gets undone. because of this there is no need for a save() at end of update method. 
+- @Transactional(readOnly = true) : is used on methods that read only from the database to make all these reads one Transactional step 
+- save() & delte() have Transactional build in so there is no need to add @Transactional on method since they only touch db at the save / delete line which has it already 
 
 ## Event Object 
 - Updating Event : instead of setters there is one method called update that will allow updates to existing event objects
 - While updating we use @Transactional and for updating remaining we do the maths in event update method and throw exception if its invalid
 - Note : @Transactional update only works on object all ready created so cant use on a new Event 
+
+## Venue DTO
+- Uses Bean validation like '@NotNull'
+- VenueRequest uses primitive double for lat/lng -> db columns are NOT NULL so never null
+- CreateVenueRequest uses Double + @NotNull so a missing field gives a 400, not 0.0 
+- General rule : boxed types when "missing" is a possible state that needs to be detected, Primitive when it isn't
 
