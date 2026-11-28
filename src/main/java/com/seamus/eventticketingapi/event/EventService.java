@@ -5,7 +5,7 @@ import com.seamus.eventticketingapi.event.dto.EventResponse;
 import com.seamus.eventticketingapi.venue.VenueNotFoundException;
 import com.seamus.eventticketingapi.venue.VenueRepository;
 import com.seamus.eventticketingapi.venue.VenueService;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -34,12 +34,14 @@ public class EventService {
         return eventToResponse(eventRepository.save(event));
     }
 
+    @Transactional(readOnly = true)
     public EventResponse getById(Long id) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new EventNotFoundException(id));
         return eventToResponse(event);
     }
 
+    @Transactional(readOnly = true)
     public List<EventResponse> getAll() {
         return eventRepository.findAll().stream()
                 .map(this::eventToResponse)
