@@ -20,6 +20,13 @@ public class VenueService {
                 .orElseThrow(() -> new VenueNotFoundException(id));
     }
 
+    @Transactional(readOnly = true)
+    public VenueResponse getById(Long id) {
+        Venue venue = venueRepository.findById(id)
+                .orElseThrow(() -> new VenueNotFoundException(id));
+        return venueToResponse(venue);
+    }
+
     public VenueResponse create(CreateVenueRequest createVenueRequest) {
         Venue venue = new Venue(
                 createVenueRequest.name(),
