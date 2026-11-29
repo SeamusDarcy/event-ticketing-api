@@ -5,7 +5,9 @@ import com.seamus.eventticketingapi.event.dto.EventPageResponse;
 import com.seamus.eventticketingapi.event.dto.EventResponse;
 import com.seamus.eventticketingapi.venue.VenueService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -40,7 +42,11 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EventPageResponse getAll(Pageable pageable){
-        Page<Event> page = eventRepository.findAll(pageable);
+        Pageable newPageable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by("id")));
+        Page<Event> page = eventRepository.findAll(newPageable);
         Page<EventResponse> pageResponse =  page.map(this::eventToResponse);
         return new EventPageResponse(
                 pageResponse.getContent(),
