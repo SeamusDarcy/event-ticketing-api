@@ -1,26 +1,23 @@
 package com.seamus.eventticketingapi.event;
 
 import com.seamus.eventticketingapi.event.dto.CreateEventRequest;
+import com.seamus.eventticketingapi.event.dto.EventPageResponse;
 import com.seamus.eventticketingapi.event.dto.EventResponse;
-import com.seamus.eventticketingapi.venue.VenueNotFoundException;
-import com.seamus.eventticketingapi.venue.VenueRepository;
 import com.seamus.eventticketingapi.venue.VenueService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 
 @Service
 public class EventService {
     private final EventRepository eventRepository;
     private final VenueService venueService;
-    private final VenueRepository venueRepository;
 
-    public EventService(EventRepository eventRepository, VenueService venueService, VenueRepository venueRepository) {
+    public EventService(EventRepository eventRepository, VenueService venueService) {
         this.eventRepository = eventRepository;
         this.venueService = venueService;
-        this.venueRepository = venueRepository;
     }
 
     public EventResponse create(CreateEventRequest createEventRequest) {
@@ -42,10 +39,16 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public List<EventResponse> getAll() {
-        return eventRepository.findAll().stream()
-                .map(this::eventToResponse)
-                .toList();
+    public EventPageResponse getAll(Pageable pageable){
+        Page<Event> page = eventRepository.findAll(pageable);
+        Page<EventResponse> pageResponse =  page.map(this::eventToResponse);
+        return new EventPageResponse(
+                pageResponse.getContent(),
+                pageResponse.getNumber(),
+                pageResponse.getSize(),
+                pageResponse.getTotalElements(),
+                pageResponse.getTotalPages()
+        );
     }
 
     @Transactional

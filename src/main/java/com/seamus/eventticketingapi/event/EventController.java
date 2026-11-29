@@ -1,16 +1,14 @@
 package com.seamus.eventticketingapi.event;
 
-import ch.qos.logback.core.boolex.EventEvaluatorBase;
 import com.seamus.eventticketingapi.event.dto.CreateEventRequest;
+import com.seamus.eventticketingapi.event.dto.EventPageResponse;
 import com.seamus.eventticketingapi.event.dto.EventResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import javax.swing.plaf.UIResource;
+import org.springframework.data.domain.Pageable;
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
@@ -27,8 +25,8 @@ public class EventController {
     }
 
     @GetMapping
-    public List<EventResponse> getAll() {
-        return eventService.getAll();
+    public EventPageResponse getAll(Pageable pageable) {
+        return eventService.getAll(pageable);
     }
 
     @DeleteMapping("/{id}")
