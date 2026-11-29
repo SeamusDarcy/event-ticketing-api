@@ -161,10 +161,11 @@
 - validate : Hibernate fixes nothing, if a table or column is missing app refuses to start and tell you which one 
 - create or update : Hibernate fixes any mismatches itself, app will start even if tables are missing 
 
-## open-in-view (Hibernate)
-- Be default it is true which allows lazy loading so Hibernate only get the exact data you request no related data at all 
-- true : lazyloading on so queries are hidden which is convent but allows queries you didnt write to run in controller layer 
-- false : session closes when service method ends so lazy data must be read inside the service or fetched upfront and controllers only get the DTO's 
+## open-in-view 
+- Controls how long Hibernate session stays open during web request (session is needed to lazy load) 
+- true (default) : stays open for whole request so lazt data can still load in the controller or while building the JSON, useful but runs hidden queries outside the service  
+- false : not held open for the request, so in @Transactionhal methods it closes when the transactional ends, load lazy data there controllers only get the DTO's 
+- using false : keeps queries in the service layer
 
 ## @ManyToOne and @JoinColumn: Linking Events to Venues
 - When its calls eventRepository.save(event), Hibernate looks at Event class and sees the venue field
@@ -216,8 +217,8 @@
 - /api/events?page=0&size=20&sort=startsAt -> broken down below 
   - page=0 : which chunk counting from 0
   - size=20 : how many events per chunk
-  - sort=startAt : which field to order by before splitting into chunks 
-- Page<EventResponse> : is what is sent back, it holds one chunk of events + details on the whole set (total No. events / pages), 
+  - startsAt : which field to order by before splitting into chunks 
+- Page<EventResponse> : it holds one chunk of events + details on the whole set (total No. events / pages), 
 - List<EventResponse> only holds items 
 
 - Controller reads page, size and sort from the URL -> passes to Service 
@@ -228,5 +229,8 @@
 - If a controllers parameters request a pageable you dont need to build it yourself, Spring creates it from page, size, sort in the query String
 - Page<EventResponse> Vs List<EventResponse> : List holds only the events, Page holds events plus details about the page 
 
-- Used a custom DTO for EventPageResponse to allow complete control over what client sees and prevent them from getting info they shouldnt have
+- Used a custom DTO for EventPageResponse to allow complete control over what client sees and prevent them from getting info they shouldn't have, Spring dosent guarente the shape the JSON shape of its own Page object, So this DTO stops stops an upgrade from changing the API
+- Sorting : sort by starts at, if there is a tie use id as tie breaker since its never the same across events 
+
+- Creating new Pageable : in eventService have to create a new pageable to add the extra sort for id as tiebreaker, pageable constructor is protected so we use PageRequest.of() to create a new one and pass in values from old one plus extra sort 
 
