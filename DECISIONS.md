@@ -211,3 +211,22 @@
 - CreateVenueRequest uses Double + @NotNull so a missing field gives a 400, not 0.0 
 - General rule : boxed types when "missing" is a possible state that needs to be detected, Primitive when it isn't
 
+## Paging 
+- Paging : sends all events as chunks instead of all at once, client picks chunks in URL after '?'
+- /api/events?page=0&size=20&sort=startsAt -> broken down below 
+  - page=0 : which chunk counting from 0
+  - size=20 : how many events per chunk
+  - sort=startAt : which field to order by before splitting into chunks 
+- Page<EventResponse> : is what is sent back, it holds one chunk of events + details on the whole set (total No. events / pages), 
+- List<EventResponse> only holds items 
+
+- Controller reads page, size and sort from the URL -> passes to Service 
+- Service passes them to Repository -> database returns only that chunk
+- Service converts each event to an EventResponse 
+
+- Spring has object called Pageable that carries those three values together (page, size, sort), its the request and Page<EventResponse> is the result 
+- If a controllers parameters request a pageable you dont need to build it yourself, Spring creates it from page, size, sort in the query String
+- Page<EventResponse> Vs List<EventResponse> : List holds only the events, Page holds events plus details about the page 
+
+- Used a custom DTO for EventPageResponse to allow complete control over what client sees and prevent them from getting info they shouldnt have
+
