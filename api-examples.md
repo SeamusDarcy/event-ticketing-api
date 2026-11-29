@@ -1,13 +1,44 @@
 # API examples
 
 Numbers use `:=`. Keep `startsAt` in the future.
+Ids below assume a fresh database. Swap in your own if they differ.
 
 ## Setup
-Need a venue first (until venue endpoints exist):
-```sql
-INSERT INTO venues (name, city, latitude, longitude) VALUES ('Croke Park', 'Dublin', 53.3609, -6.2511);
-```
+Start Postgres with `docker compose up -d`, then run the app. Create a venue before any events.
+
 psql: `docker compose exec postgres psql -U tixdub -d tixdub`
+
+## Venues
+Create (201 + Location)
+```bash
+http POST :8080/api/venues name="Croke Park" city="Dublin" latitude:=53.3609 longitude:=-6.2511
+```
+Get one (200)
+```bash
+http :8080/api/venues/1
+```
+List (200)
+```bash
+http :8080/api/venues
+```
+
+## Venue errors
+Missing venue (404)
+```bash
+http :8080/api/venues/999
+```
+Missing latitude (400 + errors list)
+```bash
+http POST :8080/api/venues name="X" city="Dublin" longitude:=-6.2511
+```
+Out of range (400 + errors list)
+```bash
+http POST :8080/api/venues name="X" city="Dublin" latitude:=91 longitude:=181
+```
+Blank name and city (400 + errors list)
+```bash
+http POST :8080/api/venues name="" city="" latitude:=53.3609 longitude:=-6.2511
+```
 
 ## Events
 Create (201 + Location, remaining = capacity)
@@ -31,7 +62,7 @@ Delete (204, then GET = 404)
 http DELETE :8080/api/events/1
 ```
 
-## Errors
+## Event errors
 Bad venue (404)
 ```bash
 http POST :8080/api/events name="X" venueId:=99 startsAt="2026-12-20T19:00:00Z" capacity:=100 priceCents:=2500
@@ -48,14 +79,26 @@ Bad body (400)
 ```bash
 http POST :8080/api/events startsAt="not-a-date"
 ```
-Capacity below sold (409). Fake sold tickets first:
+
+## Capacity below sold (409)
+Create a new event with capacity 100 (the Create command above) and note its id. The examples use 2.
+
+Fake 70 sold tickets in psql:
 ```sql
-UPDATE events SET remaining = 30 WHERE id = 1;
+UPDATE events SET remaining = 30 WHERE id = 2;
 ```
-Then PUT with capacity:=100 (sold = 120). 120 or more works.
+Lower capacity below sold (409)
+```bash
+http PUT :8080/api/events/2 name="Winter Gig" venueId:=1 startsAt="2026-12-20T19:00:00Z" capacity:=50 priceCents:=2500
+```
+Lower capacity to exactly sold (200, remaining = 0)
+```bash
+http PUT :8080/api/events/2 name="Winter Gig" venueId:=1 startsAt="2026-12-20T19:00:00Z" capacity:=70 priceCents:=2500
+```
 
 ## Check DB
 ```sql
+SELECT id, name, city, latitude, longitude FROM venues;
 SELECT id, name, venue_id, capacity, remaining FROM events;
 ```
 
