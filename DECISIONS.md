@@ -229,8 +229,23 @@
 - If a controllers parameters request a pageable you dont need to build it yourself, Spring creates it from page, size, sort in the query String
 - Page<EventResponse> Vs List<EventResponse> : List holds only the events, Page holds events plus details about the page 
 
-- Used a custom DTO for EventPageResponse to allow complete control over what client sees and prevent them from getting info they shouldn't have, Spring dosent guarente the shape the JSON shape of its own Page object, So this DTO stops stops an upgrade from changing the API
-- Sorting : sort by starts at, if there is a tie use id as tie breaker since its never the same across events 
+- Used a custom DTO for EventPageResponse to allow complete control over what client sees and prevent them from getting info they shouldn't have, Spring doesn't guarantee the shape the JSON shape of its own Page object, So this DTO stops an upgrade from changing the API
+- Sorting : sort by starts at, if there is a tie use id as tiebreaker since it's never the same across events 
 
-- Creating new Pageable : in eventService have to create a new pageable to add the extra sort for id as tiebreaker, pageable constructor is protected so we use PageRequest.of() to create a new one and pass in values from old one plus extra sort 
+- Creating new Pageable : in eventService have to create a new pageable to add the extra sort for id as tiebreaker, pageable constructor is protected so we use PageRequest.of() to create a new one and pass in values from old one plus extra sort
+
+## URL 
+- /api/books/3?lang=en&format=pdf
+- Path : anything before the '?' -> "/api/books/3"
+- Query String : anything after the '?' -> "lang=en&format=pdf"
+
+## Controller Input values 
+- The Path : @PathVariable Long Id -> "/api/events/3"
+- The JSON Body : @RequestBody CreateEventRequest request ->  { "name": ... }
+- The Query String :  @RequestParam String city -> ?city=Dublin
+
+## Filtering 
+- To add filters for time and city to event getAll() we add (String city, LocalDate startsFrom, LocalDate startsTo) to eventController and pass them into eventService aswell, In controller they get @RequestParam(required = false) and two dates get @DateTimeFormat(iso = ...)
+- @RequestParam(required = false) : controls whether the client must send the query parameter, if an optinal one is missing it deafults to null 
+- @DateTimeFormat : tells Spring what format to expect when it converts text from request into date format e.g.  DateTimeFormat.ISO.DATE -> 2026-12-05
 
