@@ -10,6 +10,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDate;
 
 
 @Service
@@ -41,12 +44,17 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public EventPageResponse getAll(Pageable pageable){
+    public EventPageResponse getAll(Pageable pageable, String city, LocalDate startsFrom, LocalDate startsTo){
         Pageable newPageable = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 pageable.getSort().and(Sort.by("id")));
-        Page<Event> page = eventRepository.findAll(newPageable);
+        Page<Event> page;
+        if (!StringUtils.hasText(city)){
+            page = eventRepository.findAll(newPageable);
+        } else {
+            page = eventRepository.findByVenueCityIgnoreCase(city, newPageable);
+        }
         Page<EventResponse> pageResponse =  page.map(this::eventToResponse);
         return new EventPageResponse(
                 pageResponse.getContent(),

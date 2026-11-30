@@ -4,11 +4,13 @@ import com.seamus.eventticketingapi.event.dto.CreateEventRequest;
 import com.seamus.eventticketingapi.event.dto.EventPageResponse;
 import com.seamus.eventticketingapi.event.dto.EventResponse;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Pageable;
 import java.net.URI;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/events")
@@ -25,8 +27,12 @@ public class EventController {
     }
 
     @GetMapping
-    public EventPageResponse getAll(Pageable pageable) {
-        return eventService.getAll(pageable);
+    public EventPageResponse getAll(
+            Pageable pageable,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) @DateTimeFormat(iso =  DateTimeFormat.ISO.DATE) LocalDate startsFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso =  DateTimeFormat.ISO.DATE) LocalDate startsTo) {
+        return eventService.getAll(pageable, city, startsFrom, startsTo);
     }
 
     @DeleteMapping("/{id}")
