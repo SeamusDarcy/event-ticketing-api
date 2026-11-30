@@ -244,8 +244,19 @@
 - The JSON Body : @RequestBody CreateEventRequest request ->  { "name": ... }
 - The Query String :  @RequestParam String city -> ?city=Dublin
 
-## Filtering 
+## Filtering Controller
 - To add filters for time and city to event getAll() we add (String city, LocalDate startsFrom, LocalDate startsTo) to eventController and pass them into eventService aswell, In controller they get @RequestParam(required = false) and two dates get @DateTimeFormat(iso = ...)
 - @RequestParam(required = false) : controls whether the client must send the query parameter, if an optinal one is missing it deafults to null 
 - @DateTimeFormat : tells Spring what format to expect when it converts text from request into date format e.g.  DateTimeFormat.ISO.DATE -> 2026-12-05
+
+## Filtering Service
+- In service, we create the Page<Event> first and leave it blank
+- then we check if the city parameter was null, if its null we fill Page<Event> with the default findAll, if it has a value then we have a if block that fill the page with the findByVenueCityIgnoreCase instead 
+- This can also be done with StringUtils.hasText() which just check if a String has valid text that isnt blank or whitespace only 
+- Note : for this endpoint a blank city string will just return all events instead of treating it as a actual city 
+
+## Filtering Repository 
+- for custom filter we have to make custom JPA methods, for these methods signatures spring has keyword that you use in the method name, for example "findByVenueCityIgnoreCase"  means it will find a event using the city field in venue and it will ignore upper case and lower case difference in the city string. 
+
+
 
