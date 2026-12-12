@@ -244,19 +244,37 @@
 - The JSON Body : @RequestBody CreateEventRequest request ->  { "name": ... }
 - The Query String :  @RequestParam String city -> ?city=Dublin
 
-## Filtering Controller
-- To add filters for time and city to event getAll() we add (String city, LocalDate startsFrom, LocalDate startsTo) to eventController and pass them into eventService aswell, In controller they get @RequestParam(required = false) and two dates get @DateTimeFormat(iso = ...)
-- @RequestParam(required = false) : controls whether the client must send the query parameter, if an optinal one is missing it deafults to null 
-- @DateTimeFormat : tells Spring what format to expect when it converts text from request into date format e.g.  DateTimeFormat.ISO.DATE -> 2026-12-05
+## Event Date Filtering (getAll)
 
-## Filtering Service
-- In service, we create the Page<Event> first and leave it blank
-- then we check if the city parameter was null, if its null we fill Page<Event> with the default findAll, if it has a value then we have a if block that fill the page with the findByVenueCityIgnoreCase instead 
-- This can also be done with StringUtils.hasText() which just check if a String has valid text that isnt blank or whitespace only 
-- Note : for this endpoint a blank city string will just return all events instead of treating it as a actual city 
+  ### Filtering Controller
+  - To add filters for time and city to event getAll() we add (String city, LocalDate startsFrom, LocalDate startsTo) to eventController and pass them into eventService aswell, In controller they get @RequestParam(required = false) and two dates get @DateTimeFormat(iso = ...)
+  - @RequestParam(required = false) : controls whether the client must send the query parameter, if an optional one is missing it defaults to null
+  - @DateTimeFormat : tells Spring what format to expect when it converts text from request into date format e.g.  DateTimeFormat.ISO.DATE -> 2026-12-05
 
-## Filtering Repository 
-- for custom filter we have to make custom JPA methods, for these methods signatures spring has keyword that you use in the method name, for example "findByVenueCityIgnoreCase"  means it will find a event using the city field in venue and it will ignore upper case and lower case difference in the city string. 
+  ### Filtering Service
+  - In service, we create the Page<Event> first and leave it blank
+  - then we check if the city parameter was null, if its null we fill Page<Event> with the event repo method that only filters by dates, if it has a value then we have a if block that fill the page with the Method that filters by City and dates instead
+  - This can also be done with StringUtils.hasText() which just check if a String has valid text that isnt blank or whitespace only
+  - Note : for this endpoint a blank city string will just return all events instead of treating it as a actual city
+  - For filtering date is passed in a 'LocalDate' however startsAt is an 'Instant'
+  - Add a constant ZoneId to event services set to = ZoneId.of("Europe/Dublin")
+  - Inside the getAll() method create two local Instant variables for from & toExclusive
+  - These Instants store the LocalDate as Instant with the line "startsFrom.atStartOfDay(EVENT_ZONE).toInstant();" or null if para was null
+  - StartOfDay() : with no arguments gives LocalDateTime: 2026-07-01T00:00. -> This is midnight, but it gives no location.
+  - To get an Instant from StartOfDay() we pass it in the constant 'ZoneId' which is set to Dublin.
+  - ZoneId.of("Europe/Dublin") looks up Dublin's rules (including daylight saving) in the JDK's tz database. A wrong ID throws at startup.
+  - We use plusDays(1) on toExclusive to move it one day forward before we convert to Instant, If we didnt search with same day for start and end would show no results.
+  - Sentinel Value : stand in value that makes a condition always true. Used here so an absent filter matches everything
 
-
+  ### Filtering Repository
+  - for custom filter we have to make custom JPA methods, for these methods signatures spring has keyword that you use in the method name, for example "findByVenueCityIgnoreCase"  means it will find a event using the city field in venue.  it will ignore upper case and lower case difference in the city string.
+  - Derived method : method that Spring Data translates into fixed SQL. e.g. "List<Event> findByVenueCityIgnoreCase(String city);" The method has no body so you cant add extra logic inside it. if you pass null Spring dosent skip condition it will just call the SQL using null as it value.
+  - Query Keywords : words like 'GreaterThanEqual', 'LessThan', 'And' in a derived method name. -> Spring Data turns them into where clauses automatically
+  - Derived Method Mapping : in the example 'findByVenueCityIgnoreCaseAndStartsAtGreaterThanEqualAndStartsAtLessThan' it takes in the parameters (String City, Instant from, Instant toExclusive) The method name holds only the properties and conditions and the parameters give only the values. To map this each block in the name before an 'And' shows up is mapped to the next parameter so
+      -  VenueCityIgnoreCase --(==)-> 1st param: 'city'
+      -  StartsAtGreaterThanEqual  --(>=)-> 2nd param: 'from'
+      -  StartsAtLessThan --(<)-> 3rd param 'toExclusive'
+  - Event Repo has two methods for get all. one with a city and one without. This is allowed as the dates always have to have a value. This avoids using one method for each of the 8 filter combinations
+  - @Query : is the alternative to Derived methods -> write the SQL directly in the repo method. Used when a name would be to long or can't express what you need.
+ 
 
