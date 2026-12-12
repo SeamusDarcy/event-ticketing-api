@@ -12,11 +12,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 
 @Service
 public class EventService {
+    private static final ZoneId EVENT_ZONE = ZoneId.of("Europe/Dublin");
+    private static final Instant MIN_DATE = Instant.EPOCH;
+    private static final Instant MAX_DATE = Instant.parse("9999-12-12T00:00:00Z");
     private final EventRepository eventRepository;
     private final VenueService venueService;
 
@@ -50,10 +55,21 @@ public class EventService {
                 pageable.getPageSize(),
                 pageable.getSort().and(Sort.by("id")));
         Page<Event> page;
+        Instant from = startsFrom == null ? MIN_DATE : startsFrom.atStartOfDay(EVENT_ZONE).toInstant();
+        Instant toExclusive = startsTo == null ? MAX_DATE : startsTo.plusDays(1).atStartOfDay(EVENT_ZONE).toInstant();
         if (!StringUtils.hasText(city)){
-            page = eventRepository.findAll(newPageable);
+            page = eventRepository.findByStartsAtGreaterThanEqualAndStartsAtLessThan(
+                    from,
+                    toExclusive,
+                    newPageable
+            );
         } else {
-            page = eventRepository.findByVenueCityIgnoreCase(city, newPageable);
+            page = eventRepository.findByVenueCityIgnoreCaseAndStartsAtGreaterThanEqualAndStartsAtLessThan(
+                    city,
+                    from,
+                    toExclusive,
+                    newPageable
+            );
         }
         Page<EventResponse> pageResponse =  page.map(this::eventToResponse);
         return new EventPageResponse(
